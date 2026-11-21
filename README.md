@@ -2,6 +2,7 @@
 
 OpenCode Go allowance in the OpenCode TUI sidebar: today's consumption, the
 5-hour window, the week and the billing period, refreshed every five minutes.
+One upstream request per server process, shared by every TUI attached to it.
 
 ```
 ▾ OpenCode Go Usage 2m
@@ -75,12 +76,23 @@ Commands, in the palette under **OpenCode Go**:
       "package": "/absolute/path/to/opencode-go-usage",
       "options": {
         "refreshMinutes": 5, // poll interval, minimum 30s
-        "cacheSeconds": 60, // server-side cache shared by every TUI
+        "cacheSeconds": 300, // server-side cache, defaults to refreshMinutes
       },
     },
   ],
 }
 ```
+
+`cacheSeconds` is one cache for the whole server process, not one per TUI or per
+directory. The default is the poll interval, so five TUIs polling every five
+minutes produce one request every five minutes. A `/credential` switch keys a
+new cache entry rather than serving the old account's numbers. The manual
+refresh command skips the cache.
+
+The sharing is per process. The default `opencode` TUI attaches to the
+background service, so every TUI shares it. `--standalone` and an explicit
+`opencode serve` get their own process and their own cache. A file or socket
+cache would be needed to share across those; not done here.
 
 ## The key
 
@@ -179,11 +191,16 @@ against both a `usage: read` key and a full-access key — same answers.
 - [ ] **Absolute money in the usage response** — if per-window dollar amounts
       appear, compute every percentage from those rather than differencing
       rounded integers, as the README section above notes.
-- [ ] **`/api/experimental/usage/limits` with data** — returns
+- [ ] **`/api/experimental/usage/limits` with data** — OpenCode's server does
+      fetch `/zen/go/v1/usage` itself (`UsageLimits.get`) and returns
       `UsageLimits.Go` with fractional percents, but only when the location is
-      signed in to a Console workspace (`null` here, and `opencode auth list`
-      has no Console account). Worth preferring if a Console sign-in lands in
-      the TUI.
+      signed in to an OpenCode Console workspace: it needs an `opencode`
+      connection whose metadata carries an `orgID`, and it returns `null` here
+      (`opencode auth list` has no Console account). Its built-in Usage dialog
+      reads only the Console budgets and ignores `go`, and the plugin API
+      exposes neither the cached limits nor a subscription, so there is nothing
+      to hook into today. Revisit if a plugin-facing reader appears, or if a
+      Console sign-in lands in the TUI.
 
 How to re-check:
 

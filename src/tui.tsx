@@ -151,7 +151,8 @@ export default Plugin.define({
   setup(context) {
     const configured = Number(context.options.refreshMinutes ?? 5)
     const minutes = Number.isFinite(configured) && configured > 0 ? configured : 5
-    const intervalMs = Math.max(30, minutes) * 60_000
+    // At least 30 seconds, matching the README and the retry interval.
+    const intervalMs = Math.max(30, minutes * 60) * 1000
 
     const [ui, updateUI] = context.storage.store("panel", { initial: { collapsed: false } })
     const toggle = () =>
